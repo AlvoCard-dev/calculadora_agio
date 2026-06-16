@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora — Ágio Originador</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #181c27; --surface2: #1e2336;
+    --border: #2a304a; --border2: #343d5c; --text: #e8eaf2;
+    --muted: #7a82a6; --accent: #4f8ef7; --accent2: #2f6be0;
+    --green: #34d399; --amber: #fbbf24; --red: #f87171;
+    --mono: 'JetBrains Mono', monospace; --sans: 'Inter', sans-serif; --radius: 8px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; min-height: 100vh; padding: 32px 24px 64px; }
+  header { margin-bottom: 32px; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  h1 { font-size: 26px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .controls { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 28px; }
+  .control-group { display: flex; flex-direction: column; gap: 8px; min-width: 180px; }
+  .control-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .control-row { display: flex; align-items: center; gap: 12px; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 160px; height: 4px; background: var(--border2); border-radius: 2px; outline: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--bg); transition: background 0.15s; }
+  input[type="range"]::-webkit-slider-thumb:hover { background: var(--accent2); }
+  .value-badge { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--accent); background: rgba(79,142,247,0.1); border: 1px solid rgba(79,142,247,0.25); border-radius: 6px; padding: 4px 10px; min-width: 70px; text-align: center; cursor: text; user-select: all; outline: none; transition: border-color 0.15s, background 0.15s; }
+  .value-badge:focus { border-color: var(--accent); background: rgba(79,142,247,0.18); }
+  .value-badge.input-error { border-color: var(--red); background: rgba(248,113,113,0.1); color: var(--red); }
+  .divider { width: 1px; height: 48px; background: var(--border); align-self: center; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; min-width: 900px; }
+  .th-group { background: var(--surface2); border-bottom: 1px solid var(--border); padding: 12px 0 8px; }
+  .th-prazo-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: block; text-align: center; }
+  .th-prazo-val { font-family: var(--mono); font-size: 16px; font-weight: 500; color: var(--text); display: block; text-align: center; margin-top: 2px; }
+  th.col-label { background: var(--surface2); border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 12px 16px; text-align: left; vertical-align: middle; white-space: nowrap; }
+  .col-label-inner { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; cursor: pointer; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+  tbody tr.highlight-row { background: rgba(79,142,247,0.06); }
+  tbody tr.highlight-row:hover { background: rgba(79,142,247,0.1); }
+  tbody tr.selected-row td { background: rgba(251,191,36,0.08) !important; }
+  tbody tr.selected-row td.td-label { border-left: 3px solid var(--amber); }
+  td.td-label { padding: 10px 16px; border-right: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+  .taxa-label { font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .taxa-val { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text); }
+  td.td-val { padding: 10px 14px; text-align: right; border-right: 1px solid var(--border); vertical-align: middle; font-family: var(--mono); font-size: 13px; }
+  td.td-val:last-child { border-right: none; }
+  td.td-val.selected-cell { outline: 2px solid var(--amber); outline-offset: -2px; border-radius: 2px; }
+  .agio-positive { color: var(--green); }
+  .agio-negative { color: var(--red); }
+  .agio-zero { color: var(--amber); }
+  .footnote { margin-top: 16px; font-size: 12px; color: var(--muted); display: flex; gap: 24px; flex-wrap: wrap; }
+  .dot-green::before { content: '●'; color: var(--green); margin-right: 5px; }
+  .dot-red::before   { content: '●'; color: var(--red); margin-right: 5px; }
+  .dot-blue::before  { content: '●'; color: var(--accent); margin-right: 5px; }
+
+  /* DETALHAMENTO */
+  .detail-section { margin-top: 48px; border-top: 1px solid var(--border); padding-top: 32px; }
+  .detail-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .detail-header h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+  .detail-header p { font-size: 12px; color: var(--muted); }
+  .detail-controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 28px; }
+  .detail-select-group { display: flex; flex-direction: column; gap: 6px; }
+  .detail-select-group label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  select { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius); padding: 8px 32px 8px 12px; font-family: var(--mono); font-size: 14px; font-weight: 500; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a82a6' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; min-width: 130px; transition: border-color 0.15s; }
+  select:hover, select:focus { border-color: var(--accent); }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; transition: border-color 0.15s; }
+  .card:hover { border-color: var(--border2); }
+  .card.card-agio { border-color: var(--amber); background: rgba(251,191,36,0.05); }
+  .card-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .card-value { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--text); }
+  .card-value.positive { color: var(--green); }
+  .card-value.negative { color: var(--red); }
+  .card-value.amber { color: var(--amber); }
+  .card-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .formula-box { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; font-family: var(--mono); font-size: 13px; color: var(--muted); line-height: 1.9; }
+  .formula-box .f-line { display: flex; gap: 8px; align-items: baseline; }
+  .formula-box .f-key { color: var(--muted); min-width: 180px; font-size: 12px; }
+  .formula-box .f-eq { color: var(--border2); }
+  .formula-box .f-val { color: var(--text); font-weight: 500; }
+  .formula-box .f-sep { border-top: 1px solid var(--border); margin: 8px 0; }
+  .formula-box .f-result .f-key { color: var(--amber); }
+  .formula-box .f-result .f-val { color: var(--amber); font-size: 15px; }
+  .meta-row { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-item-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .meta-item-val { font-family: var(--mono); font-size: 14px; color: var(--text); }
+  .meta-item-val.accent { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Crédito Consignado · FIDC</p>
+  <h1>Calculadora de Ágio Originador <span>— tabela dinâmica</span></h1>
+</header>
+
+<div class="controls">
+  <div class="control-group">
+    <span class="control-label">PMT (parcela)</span>
+    <div class="control-row">
+      <input type="range" id="sliderPMT" min="50" max="1000" step="10" value="100">
+      <span class="value-badge" id="labelPMT" contenteditable="true" spellcheck="false" title="Clique para editar">R$ 100</span>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="control-group">
+    <span class="control-label">Taxa Operação (a.m.)</span>
+    <div class="control-row">
+      <input type="range" id="sliderTaxaOp" min="1" max="10" step="0.1" value="5">
+      <span class="value-badge" id="labelTaxaOp" contenteditable="true" spellcheck="false" title="Clique para editar">5,00%</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="table-wrap">
+  <table id="tabela">
+    <thead id="thead"></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="footnote">
+  <span class="dot-green">Ágio positivo</span>
+  <span class="dot-red">Ágio negativo — operação não viável</span>
+  <span class="dot-blue">Taxa cessão próxima à taxa operação</span>
+</div>
+
+<div class="detail-section">
+  <div class="detail-header">
+    <h2>Detalhamento da operação</h2>
+    <p>Escolha a taxa de cessão e o prazo para ver o breakdown completo</p>
+  </div>
+  <div class="detail-controls">
+    <div class="detail-select-group">
+      <label for="selTaxaCessao">Taxa de Cessão (a.m.)</label>
+      <select id="selTaxaCessao"></select>
+    </div>
+    <div class="detail-select-group">
+      <label for="selPrazo">Prazo (meses)</label>
+      <select id="selPrazo"></select>
+    </div>
+  </div>
+  <div class="meta-row" id="metaRow"></div>
+  <div class="cards-grid" id="cardsGrid"></div>
+  <div class="formula-box" id="formulaBox"></div>
+</div>
+<div id="detail-section-anchor" style="scroll-margin-top:20px"></div>
+
+<script>
+const PRAZOS       = [24, 36, 48, 60, 72, 84, 96, 120];
+const TAXAS_CESSAO = [1.70, 1.80, 2.00, 2.10, 2.20, 2.40, 2.50, 2.70, 3.00, 3.30, 3.50, 3.80, 4.00];
+const DIA_PAGAMENTO = 5;
+const CARENCIA      = 1;
+const MAX_ROWS      = 122; // linhas 16..137 na planilha
+
+// Replica DATE(YEAR(d), MONTH(d)+1, dia) do Excel
+function nextMonth(d, dia) {
+  let y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+  if (m > 11) { m = 0; y++; }
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(dia, last)));
+}
+
+// Gera array de dias corridos para cada número de parcela, usando datas reais
+function gerarDias(dataEmissao, prazo) {
+  const parcelas = [];
+  let venc = new Date(dataEmissao);
+  for (let p = 0; p < MAX_ROWS; p++) {
+    const diasCorridos = Math.round((venc.getTime() - dataEmissao.getTime()) / 86400000);
+    const ativo = (p > CARENCIA && p <= CARENCIA + prazo);
+    parcelas.push({ p, diasCorridos, ativo });
+    if (p === 0) {
+      // row 17: DATE(YEAR(E16), MONTH(E16)+1, dia_pag)
+      venc = nextMonth(venc, DIA_PAGAMENTO);
+    } else {
+      venc = nextMonth(venc, DIA_PAGAMENTO);
+    }
+  }
+  return parcelas;
+}
+
+function calcDetalhado(PMT, taxaOp, taxaCessao, prazo, iofPct, dataEmissao) {
+  const to  = taxaOp    / 100;
+  const tc  = taxaCessao / 100;
+  const iof = iofPct    / 100;
+  const parcelas = gerarDias(dataEmissao, prazo);
+  const ativas   = parcelas.filter(p => p.ativo);
+
+  // K9 = SUM(I) = Σ PMT / (1+taxaOp)^(dias/30)
+  const K9 = ativas.reduce((s, p) => s + PMT / Math.pow(1 + to, p.diasCorridos / 30), 0);
+
+  // Principal por parcela (rateio uniforme para IOF)
+  const principalParcela = K9 / prazo;
+
+  // IOF por parcela: IF(dias>365, princ*iof, dias*(iof/365)*princ)
+  const iofParcelas = ativas.reduce((s, p) => {
+    return s + (p.diasCorridos > 365
+      ? principalParcela * iof
+      : p.diasCorridos * (iof / 365) * principalParcela);
+  }, 0);
+  const iofFixo = K9 * 0.0038;
+  const K8 = iofParcelas + iofFixo;
+
+  // Fee Bancarizadora = (K9 - K8) * 1%
+  const K10 = (K9 - K8) * 0.01;
+
+  // Valor Liberado
+  const K7 = K9 - K8; // Valor Liberado = Financiado - IOF
+
+  // K12 = SUM(L) = Σ PMT / (1+taxaCessao)^(dias/30)
+  const K12 = ativas.reduce((s, p) => s + PMT / Math.pow(1 + tc, p.diasCorridos / 30), 0);
+
+  // Ágio
+  const K11 = K12 - K9 - K10;
+
+  return { K7, K8, K9, K10, K11, K12, iofParcelas, iofFixo };
+}
+
+function fmtBR(v) {
+  const abs = Math.abs(v);
+  const s = abs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return v < 0 ? `(${s})` : s;
+}
+
+function hoje() {
+  // Use UTC to avoid timezone causing date to shift by 1 day
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+}
+
+// ── TABELA ──
+function renderTabela() {
+  const PMT    = parseFloat(document.getElementById('sliderPMT').value);
+  const taxaOp = parseFloat(document.getElementById('sliderTaxaOp').value);
+  const iofPct = 3.0; // IOF fixo
+  const dataEm = hoje();
+
+  if (document.activeElement !== document.getElementById('labelPMT'))
+    document.getElementById('labelPMT').textContent    = `R$ ${PMT.toLocaleString('pt-BR')}`;
+  if (document.activeElement !== document.getElementById('labelTaxaOp'))
+    document.getElementById('labelTaxaOp').textContent = taxaOp.toFixed(2).replace('.', ',') + '%';
+
+  const selTC    = parseFloat(document.getElementById('selTaxaCessao').value);
+  const selPrazo = parseInt(document.getElementById('selPrazo').value);
+
+  // THEAD
+  let thHtml = `<tr><th class="col-label"><span class="col-label-inner">Taxa Cessão<br>a.m.</span></th>`;
+  PRAZOS.forEach(p => {
+    thHtml += `<th style="border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:0">
+      <div class="th-group"><span class="th-prazo-label">Prazo</span><span class="th-prazo-val">${p}</span></div></th>`;
+  });
+  document.getElementById('thead').innerHTML = thHtml + '</tr>';
+
+  // TBODY
+  let rows = '';
+  TAXAS_CESSAO.forEach(tc => {
+    const isHL  = Math.abs(tc - taxaOp) < 0.15;
+    const isSel = Math.abs(tc - selTC) < 0.001;
+    rows += `<tr class="${isHL ? 'highlight-row' : ''} ${isSel ? 'selected-row' : ''}" data-tc="${tc}">
+      <td class="td-label"><div class="taxa-label">cessão</div><div class="taxa-val">${tc.toFixed(2).replace('.', ',')}%</div></td>`;
+    PRAZOS.forEach(prazo => {
+      const d   = calcDetalhado(PMT, taxaOp, tc, prazo, iofPct, dataEm);
+      const val = d.K11;
+      let cls = val < -0.01 ? 'agio-negative' : Math.abs(val) < 0.01 ? 'agio-zero' : 'agio-positive';
+      const isSelCell = isSel && prazo === selPrazo;
+      rows += `<td class="td-val${isSelCell ? ' selected-cell' : ''}" data-prazo="${prazo}"><span class="${cls}">${fmtBR(val)}</span></td>`;
+    });
+    rows += `</tr>`;
+  });
+  document.getElementById('tbody').innerHTML = rows;
+
+  // Clique
+  document.getElementById('tbody').querySelectorAll('tr').forEach(tr => {
+    tr.addEventListener('click', e => {
+      const tc    = parseFloat(tr.dataset.tc);
+      const tdVal = e.target.closest('td.td-val');
+      const prazo = tdVal ? parseInt(tdVal.dataset.prazo) : selPrazo;
+      document.getElementById('selTaxaCessao').value = tc.toFixed(2);
+      document.getElementById('selPrazo').value = prazo;
+      renderDetalhamento();
+      renderTabela();
+      
+    });
+  });
+}
+
+// ── DETALHAMENTO ──
+function renderDetalhamento() {
+  const PMT       = parseFloat(document.getElementById('sliderPMT').value);
+  const taxaOp    = parseFloat(document.getElementById('sliderTaxaOp').value);
+  const iofPct = 3.0; // IOF fixo
+  const taxaCessao= parseFloat(document.getElementById('selTaxaCessao').value);
+  const prazo     = parseInt(document.getElementById('selPrazo').value);
+  const dataEm    = hoje();
+
+  const d = calcDetalhado(PMT, taxaOp, taxaCessao, prazo, iofPct, dataEm);
+  const dataStr = dataEm.getUTCDate().toString().padStart(2,'0') + '/' +
+    (dataEm.getUTCMonth()+1).toString().padStart(2,'0') + '/' +
+    dataEm.getUTCFullYear();
+
+  document.getElementById('metaRow').innerHTML = `
+    <div class="meta-item"><span class="meta-item-label">Data Emissão</span><span class="meta-item-val">${dataStr}</span></div>
+    <div class="meta-item"><span class="meta-item-label">PMT</span><span class="meta-item-val accent">R$ ${PMT.toLocaleString('pt-BR', {minimumFractionDigits:2})}</span></div>
+    <div class="meta-item"><span class="meta-item-label">Taxa Operação</span><span class="meta-item-val accent">${taxaOp.toFixed(2).replace('.', ',')}% a.m.</span></div>
+    <div class="meta-item"><span class="meta-item-label">Taxa Cessão</span><span class="meta-item-val accent">${taxaCessao.toFixed(2).replace('.', ',')}% a.m.</span></div>
+    <div class="meta-item"><span class="meta-item-label">Prazo</span><span class="meta-item-val accent">${prazo} meses</span></div>
+    <div class="meta-item"><span class="meta-item-label">Carência</span><span class="meta-item-val">1 mês</span></div>
+    <div class="meta-item"><span class="meta-item-label">IOF</span><span class="meta-item-val">3,00%</span></div>
+    <div class="meta-item"><span class="meta-item-label">Fee Bancarizadora</span><span class="meta-item-val">1,00%</span></div>
+  `;
+
+  const agioPos = d.K11 >= 0;
+  document.getElementById('cardsGrid').innerHTML = `
+    <div class="card">
+      <div class="card-label">Valor Liberado</div>
+      <div class="card-value">R$ ${fmtBR(d.K7)}</div>
+      <div class="card-sub">Financiado − IOF</div>
+    </div>
+    <div class="card">
+      <div class="card-label">IOF</div>
+      <div class="card-value">R$ ${fmtBR(d.K8)}</div>
+      <div class="card-sub">Parcelas + fixo 0,38% a.a.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Fee Bancarizadora</div>
+      <div class="card-value">R$ ${fmtBR(d.K10)}</div>
+      <div class="card-sub">1% sobre (Financiado − IOF)</div>
+    </div>
+    <div class="card card-agio">
+      <div class="card-label">Ágio Originador</div>
+      <div class="card-value ${agioPos ? 'positive' : 'negative'}">R$ ${fmtBR(d.K11)}</div>
+      <div class="card-sub">Cessão − Financiado − Fee Banc.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Valor de Cessão</div>
+      <div class="card-value">R$ ${fmtBR(d.K12)}</div>
+      <div class="card-sub">VP das parcelas @ taxa cessão</div>
+    </div>
+  `;
+
+  document.getElementById('formulaBox').innerHTML = `
+    <div class="f-line"><span class="f-key">Valor Liberado</span><span class="f-eq">=</span><span class="f-val">R$ ${fmtBR(d.K7)}</span></div>
+    <div class="f-sep"></div>
+    <div class="f-line"><span class="f-key">IOF (parcelas)</span><span class="f-eq">=</span><span class="f-val">R$ ${fmtBR(d.iofParcelas)}</span></div>
+    <div class="f-line"><span class="f-key">IOF (fixo 0,38%)</span><span class="f-eq">+</span><span class="f-val">R$ ${fmtBR(d.iofFixo)}</span></div>
+    <div class="f-sep"></div>
+    <div class="f-line"><span class="f-key">Fee Bancarizadora</span><span class="f-eq">=</span><span class="f-val">R$ ${fmtBR(d.K10)}</span></div>
+    <div class="f-sep"></div>
+    <div class="f-line"><span class="f-key">Valor de Cessão</span><span class="f-eq">=</span><span class="f-val">R$ ${fmtBR(d.K12)}</span></div>
+    <div class="f-line"><span class="f-key">  (−) Financiado</span><span class="f-eq">−</span><span class="f-val">R$ ${fmtBR(d.K9)}</span></div>
+    <div class="f-line"><span class="f-key">  (−) Fee Bancarizadora</span><span class="f-eq">−</span><span class="f-val">R$ ${fmtBR(d.K10)}</span></div>
+    <div class="f-sep"></div>
+    <div class="f-line f-result"><span class="f-key">Ágio Originador</span><span class="f-eq">=</span><span class="f-val">R$ ${fmtBR(d.K11)}</span></div>
+  `;
+}
+
+function populateSelects() {
+  const selTC = document.getElementById('selTaxaCessao');
+  const selPz = document.getElementById('selPrazo');
+  TAXAS_CESSAO.forEach(tc => {
+    const o = document.createElement('option');
+    o.value = tc.toFixed(2); o.textContent = tc.toFixed(2).replace('.', ',') + '%';
+    selTC.appendChild(o);
+  });
+  PRAZOS.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p; o.textContent = p + ' meses';
+    selPz.appendChild(o);
+  });
+  selTC.value = '1.70'; selPz.value = '24';
+}
+
+function renderAll() { renderDetalhamento(); renderTabela(); }
+
+populateSelects();
+document.getElementById('sliderPMT').addEventListener('input', renderAll);
+document.getElementById('sliderTaxaOp').addEventListener('input', renderAll);
+document.getElementById('selTaxaCessao').addEventListener('change', renderAll);
+document.getElementById('selPrazo').addEventListener('change', renderAll);
+
+// ── Two-way sync: typing in badge updates slider ──
+function setupBadgeInput(badgeId, sliderId, parse, min, max, format) {
+  const badge  = document.getElementById(badgeId);
+  const slider = document.getElementById(sliderId);
+
+  function applyValue() {
+    const raw = badge.textContent.trim();
+    const val = parse(raw);
+    badge.classList.remove('input-error');
+    if (isNaN(val) || val < min || val > max) {
+      badge.classList.add('input-error');
+      return;
+    }
+    // Clamp to step precision
+    const stepped = Math.round(val / parseFloat(slider.step)) * parseFloat(slider.step);
+    const clamped = Math.min(max, Math.max(min, stepped));
+    slider.value = clamped;
+    badge.textContent = format(clamped);
+    // Move cursor to end
+    const range = document.createRange();
+    const sel   = window.getSelection();
+    range.selectNodeContents(badge);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    renderAll();
+  }
+
+  badge.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); badge.blur(); }
+    if (e.key === 'Escape') { badge.blur(); }
+    // Arrow up/down nudge
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const cur = parseFloat(slider.value);
+      const step = parseFloat(slider.step);
+      const next = e.key === 'ArrowUp' ? Math.min(max, cur + step) : Math.max(min, cur - step);
+      slider.value = next;
+      badge.textContent = format(next);
+      renderAll();
+    }
+  });
+
+  badge.addEventListener('blur', applyValue);
+
+  badge.addEventListener('focus', () => {
+    badge.classList.remove('input-error');
+    // Select all on focus
+    setTimeout(() => {
+      const range = document.createRange();
+      range.selectNodeContents(badge);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    }, 0);
+  });
+}
+
+setupBadgeInput(
+  'labelPMT', 'sliderPMT',
+  s => parseFloat(s.replace(/[^0-9,.]/g, '').replace(',', '.')),
+  50, 1000,
+  v => `R$ ${v.toLocaleString('pt-BR')}`
+);
+setupBadgeInput(
+  'labelTaxaOp', 'sliderTaxaOp',
+  s => parseFloat(s.replace(/[^0-9,.]/g, '').replace(',', '.')),
+  1, 10,
+  v => v.toFixed(2).replace('.', ',') + '%'
+);
+
+
+renderAll();
+</script>
+</body>
+</html>
