@@ -343,6 +343,11 @@ function renderDetalhamento() {
       <div class="card-value">R$ ${fmtBR(d.K12)}</div>
       <div class="card-sub">VP das parcelas @ taxa cessão</div>
     </div>
+    <div class="card">
+      <div class="card-label">Valor Nominal (Futuro)</div>
+      <div class="card-value">R$ ${fmtBR(PMT * prazo)}</div>
+      <div class="card-sub">PMT × Prazo</div>
+    </div>
   `;
 
   document.getElementById('formulaBox').innerHTML = `
